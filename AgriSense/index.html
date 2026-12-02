@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgriSense | Analitik kelembapan tanah</title>
+  <meta name="description" content="Dashboard analitik AgriSense: forecast kelembapan tanah, evaluasi model, EDA, dan kualitas data historis.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#summary" aria-label="AgriSense, ke ringkasan">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span class="brand-text"><strong>AgriSense</strong><small>SOIL ANALYTICS</small></span>
+      </a>
+      <nav class="nav" aria-label="Navigasi dashboard">
+        <p class="nav-label">Analisis</p>
+        <a class="nav-link active" href="#summary"><span aria-hidden="true">⌂</span>Ringkasan</a>
+        <a class="nav-link" href="#forecast"><span aria-hidden="true">◔</span>Forecast</a>
+        <a class="nav-link" href="#model"><span aria-hidden="true">△</span>Evaluasi model</a>
+        <a class="nav-link" href="#eda"><span aria-hidden="true">⌁</span>EDA</a>
+        <p class="nav-label">Data</p>
+        <a class="nav-link" href="#quality"><span aria-hidden="true">!</span>Kualitas data</a>
+        <a class="nav-link" href="#recent"><span aria-hidden="true">▦</span>Data mentah</a>
+        <a class="nav-link" href="#method"><span aria-hidden="true">?</span>Metodologi</a>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="server-status"><span class="dot" aria-hidden="true"></span><span><strong>API lokal aktif</strong><small>FastAPI · model dimuat saat start</small></span></div>
+        <p class="fine">Data 2017–2018. Tidak ada sensor live.</p>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div class="crumbs"><span>AgriSense</span><b aria-hidden="true">/</b><strong>Ringkasan analitik</strong></div>
+        <div class="top-actions">
+          <span class="pill"><span class="dot" aria-hidden="true"></span>Data historis</span>
+          <span class="pill mono" id="datasetRange">Memuat…</span>
+          <a class="icon-btn" href="#method" aria-label="Baca metodologi">i</a>
+        </div>
+      </header>
+
+      <div class="page">
+        <div id="loading" class="notice" role="status">Memuat data dari API lokal dan menjalankan model…</div>
+        <div id="error" class="notice error" role="alert" hidden>
+          API belum merespons. Jalankan <code>python backend/server.py</code> dari folder Projek, lalu buka <code>http://127.0.0.1:8000/AgriSense/</code>.
+        </div>
+
+        <section class="hero" id="summary">
+          <div class="hero-copy">
+            <p class="eyebrow">RINGKASAN ANALITIK · INDEKS KELEMBAPAN TANAH</p>
+            <h1>Forecast kelembapan tanah, <br><em>dengan batas ketidakpastian.</em></h1>
+            <p class="sub">Model dilatih ulang dari seluruh observasi per jam. Angka forecast adalah simulasi retrospektif dari ujung dataset 2018, bukan kondisi lahan hari ini.</p>
+          </div>
+          <div class="hero-meta">
+            <span class="updated" id="lastUpdated">Memuat observasi terakhir…</span>
+            <span class="model-badge" id="modelBadge">Menyiapkan model…</span>
+          </div>
+        </section>
+
+        <section class="takeaway" aria-label="Inti temuan">
+          <div class="takeaway-copy">
+            <p class="eyebrow light">INTI TEMUAN</p>
+            <h2 id="bannerTitle">Membaca data…</h2>
+            <p id="bannerText">Model, interval, dan status akan muncul setelah API selesai menghitung.</p>
+          </div>
+          <div class="takeaway-stats">
+            <div><span>Forecast 24 jam</span><strong class="mono" id="bannerForecast">-</strong><small id="bannerDelta">-</small></div>
+            <div><span>Rentang 90%</span><strong class="mono" id="bannerInterval">-</strong><small>dari error uji</small></div>
+            <div><span>Status relatif</span><strong id="bannerStatus">-</strong><small>vs P10–P90</small></div>
+          </div>
+        </section>
+
+        <section class="kpis" aria-label="Indikator utama">
+          <article class="kpi">
+            <p class="kpi-label">Kelembapan terakhir</p>
+            <strong class="kpi-value mono" id="lastValue">-</strong>
+            <div class="kpi-foot"><span class="chip" id="lastChip">-</span><small id="lastTime">-</small></div>
+          </article>
+          <article class="kpi">
+            <p class="kpi-label">Forecast rata-rata 24 jam</p>
+            <strong class="kpi-value mono" id="forecastValue">-</strong>
+            <div class="kpi-foot"><span class="chip chip-amber" id="forecastChip">24 jam</span><small id="forecastNote">-</small></div>
+          </article>
+          <article class="kpi">
+            <p class="kpi-label">Error model (MAE)</p>
+            <strong class="kpi-value mono" id="maeValue">-</strong>
+            <div class="kpi-foot"><span class="chip chip-blue" id="maeChip">-</span><small id="maeNote">-</small></div>
+          </article>
+          <article class="kpi">
+            <p class="kpi-label">Indeks di atas 100</p>
+            <strong class="kpi-value mono" id="anomalyValue">-</strong>
+            <div class="kpi-foot"><span class="chip chip-warn" id="anomalyChip">-</span><small id="anomalyNote">-</small></div>
+          </article>
+        </section>
+
+        <section class="panel" id="forecast">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">FORECAST &amp; HISTORI</p>
+              <h2>Aktual vs proyeksi 24 jam</h2>
+              <p class="muted">Garis solid = observasi. Garis putus-putus = forecast. Area hijau = rentang error 90% dari pengujian 14 hari terakhir.</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Pilih panjang histori">
+              <button type="button" data-days="7" class="active">7 hari</button>
+              <button type="button" data-days="30">30 hari</button>
+              <button type="button" data-days="90">90 hari</button>
+            </div>
+          </div>
+          <div class="chart-wrap tall"><canvas id="forecastChart" role="img" aria-label="Grafik observasi historis dan forecast kelembapan tanah 24 jam"></canvas></div>
+          <div class="chart-foot"><span id="chartNote">-</span><span class="mono" id="chartRange">-</span></div>
+        </section>
+
+        <div class="grid-2">
+          <section class="panel" id="model">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">EVALUASI MODEL</p>
+                <h2>Seberapa berguna forecast-nya?</h2>
+                <p class="muted">Diuji pada 14 hari terakhir yang tidak dipakai untuk melatih model.</p>
+              </div>
+            </div>
+            <table class="metrics">
+              <thead><tr><th scope="col">Metrik</th><th scope="col">Nilai</th><th scope="col">Arti</th></tr></thead>
+              <tbody>
+                <tr><td>MAE</td><td class="mono" id="maeCell">-</td><td>rata-rata selisih absolut</td></tr>
+                <tr><td>RMSE</td><td class="mono" id="rmseCell">-</td><td>penalti untuk error besar</td></tr>
+                <tr><td>R²</td><td class="mono" id="r2Cell">-</td><td>variasi yang terjelaskan</td></tr>
+                <tr><td>Baseline MAE</td><td class="mono" id="baseCell">-</td><td>pola jam sama, hari sebelumnya</td></tr>
+                <tr><td>Skill</td><td class="mono" id="skillCell">-</td><td>perbaikan relatif vs baseline</td></tr>
+              </tbody>
+            </table>
+            <p class="callout" id="modelVerdict">-</p>
+            <p class="fine" id="modelMeta">-</p>
+          </section>
+
+          <section class="panel" id="eda">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">EDA · POLA HARIAN</p>
+                <h2>Rata-rata per jam (WIB)</h2>
+                <p class="muted">Rata-rata indeks sepanjang setahun, dikelompokkan per jam.</p>
+              </div>
+            </div>
+            <div class="chart-wrap"><canvas id="hourlyChart" role="img" aria-label="Grafik rata-rata indeks kelembapan tanah per jam WIB"></canvas></div>
+            <p class="fine" id="hourlyNote">-</p>
+          </section>
+        </div>
+
+        <div class="grid-2">
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">EDA · KORELASI</p>
+                <h2>Parameter pendukung vs kelembapan</h2>
+                <p class="muted">Koefisien Pearson pada seluruh dataset. Korelasi bukan sebab-akibat.</p>
+              </div>
+            </div>
+            <div class="chart-wrap"><canvas id="corrChart" role="img" aria-label="Grafik korelasi parameter lingkungan dengan indeks kelembapan tanah"></canvas></div>
+            <p class="fine" id="corrNote">-</p>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">EDA · DISTRIBUSI</p>
+                <h2>Sebaran indeks kelembapan</h2>
+                <p class="muted">Frekuensi observasi per rentang 20 poin indeks.</p>
+              </div>
+            </div>
+            <div class="chart-wrap"><canvas id="distChart" role="img" aria-label="Histogram sebaran indeks kelembapan tanah"></canvas></div>
+            <p class="fine">Median <span class="mono" id="distMedian">-</span> · P10 <span class="mono" id="distP10">-</span> · P90 <span class="mono" id="distP90">-</span></p>
+          </section>
+        </div>
+
+        <section class="panel" id="quality">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">KUALITAS DATA</p>
+              <h2>Catatan sebelum mengambil keputusan</h2>
+              <p class="muted">Dihitung otomatis dari seluruh baris saat server start.</p>
+            </div>
+            <span class="count-badge" id="qualityCount">-</span>
+          </div>
+          <div class="quality-list" id="qualityList"></div>
+        </section>
+
+        <section class="panel" id="recent">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">DATA MENTAH</p>
+              <h2>Delapan observasi terakhir</h2>
+              <p class="muted">Waktu ditampilkan dalam WIB (UTC+7).</p>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr><th scope="col">Waktu WIB</th><th scope="col">Indeks</th><th scope="col">Kelembapan udara</th><th scope="col">Suhu udara</th><th scope="col">Suhu tanah</th><th scope="col">Titik embun</th></tr>
+              </thead>
+              <tbody id="recentBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel" id="method">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">METODOLOGI &amp; BATASAN</p>
+              <h2>Apa yang model bisa dan tidak bisa lakukan</h2>
+            </div>
+          </div>
+          <div class="method-grid">
+            <div>
+              <h3>Model</h3>
+              <p>Ridge regression pada lag 1–168 jam, rata-rata bergerak, dan fitur jam/hari. Autokorelasi lag-1 dataset hanya 0,006, jadi model cenderung kembali ke rata-rata. Forecast dihitung rekursif 24 jam ke depan.</p>
+            </div>
+            <div>
+              <h3>Evaluasi</h3>
+              <p>14 hari terakhir disisihkan. Setiap hari diuji sebagai titik awal forecast 24 jam, lalu dibandingkan dengan baseline pola jam yang sama kemarin.</p>
+            </div>
+            <div>
+              <h3>Batasan</h3>
+              <p>Indeks sensor belum dikalibrasi ke persen volumetrik. Tidak ada rekomendasi penyiraman. Sinyal jangka pendek lemah, jadi interval lebih penting daripada angka tunggal.</p>
+            </div>
+          </div>
+        </section>
+
+        <footer class="footer">
+          <span>Sumber: <code>Dataset/soil_data_incl_rain_v3.csv</code> · <span id="rowCount">8.761</span> observasi per jam · <span id="dataPeriod">11 Jun 2017 – 11 Jun 2018</span> WIB</span>
+          <span>API: <code>/api/dashboard</code> · v2 · Chart.js 4.4.7 (MIT)</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
